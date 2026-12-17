@@ -96,4 +96,5 @@ rejects a repeated channel inside one pattern, the code falls back to 6 slots at
 * Tests use synthetic signals. Real pick-ups, string crosstalk, chords, slides and hand muting are untested.
 * The original's pitch table and several parameter sets were not in the EPROM dump; the table is replaced by the formula `256·(69 + 12·log2(f/440))`.
 * No USB-MIDI yet (DIN MIDI only).
-* No license has been chosen; add one before publishing.
+
+## MIT licence
