@@ -1,0 +1,70 @@
+menu "AX100 Guitar-to-MIDI"
+
+    comment "ADC1 inputs, one per string (GPIO1..10 are ADC1 on the ESP32-S3)"
+
+    config AX_PIN_STR0
+        int "GPIO string 1 (low E)"
+        default 1
+        range 1 10
+    config AX_PIN_STR1
+        int "GPIO string 2 (A)"
+        default 2
+        range 1 10
+    config AX_PIN_STR2
+        int "GPIO string 3 (D)"
+        default 4
+        range 1 10
+    config AX_PIN_STR3
+        int "GPIO string 4 (G)"
+        default 5
+        range 1 10
+    config AX_PIN_STR4
+        int "GPIO string 5 (B, sampled twice per scan)"
+        default 6
+        range 1 10
+    config AX_PIN_STR5
+        int "GPIO string 6 (high e, sampled twice per scan)"
+        default 7
+        range 1 10
+
+    config AX_PIN_MIDI_TX
+        int "GPIO for DIN MIDI OUT (UART1 TX, 31250 baud)"
+        default 17
+        range 0 48
+    config AX_PIN_LED
+        int "GPIO of status LED (-1 = none)"
+        default -1
+        range -1 48
+
+    config AX_BEND_RANGE_SEMITONES
+        int "Pitch bend range in semitones (sent to the synth via RPN 0)"
+        default 2
+        range 1 24
+
+    config AX_ON_THRESH_MILLI
+        int "Note-on level in 1/1000 of full scale"
+        default 15
+        range 2 500
+        help
+          Envelope level (after DC removal, 1.0 = full scale) that arms a note.
+          Raise it if the pick-ups are noisy, lower it for quiet signals.
+
+    config AX_TUNING_CENTS
+        int "Global tuning offset in cent"
+        default 0
+        range -100 100
+
+    config AX_EARLY_DETECT
+        bool "Early pitch detection using harmonics (experimental)"
+        default n
+        help
+          Confirms the first fundamental period with a harmonic band-pass so that
+          notes start about 16 % earlier in synthetic tests. Costs about 4 % wrong
+          first notes and is sensitive to crosstalk between strings.
+          See components/axon_core/README.md.
+
+    config AX_STATS_LOG
+        bool "Print level statistics every 2 s (useful for bring-up)"
+        default y
+
+endmenu
