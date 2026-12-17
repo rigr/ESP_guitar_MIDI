@@ -1,0 +1,64 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    name: Pitch core tests (host)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tests
+        working-directory: components/axon_core/test
+        run: |
+          gcc -O2 -Wall -Wextra -I../include -o host_test host_test.c ../axon_core.c -lm
+          gcc -O2 -Wall -Wextra -I../include -o scen_test scen_test.c ../axon_core.c -lm
+      - name: Note grid, early detection OFF (must have no wrong first note)
+        working-directory: components/axon_core/test
+        run: |
+          AX_NOEARLY=1 ./host_test > grid_off.txt
+          tail -2 grid_off.txt
+      - name: Note grid, early detection ON (no miss, at most 6 wrong first notes of 102)
+        working-directory: components/axon_core/test
+        run: |
+          ./host_test > grid_on.txt
+          tail -2 grid_on.txt
+      - name: Playing situations (informational)
+        working-directory: components/axon_core/test
+        run: ./scen_test | grep -v BEND
+      - uses: actions/upload-artifact@v4
+        with:
+          name: core-test-logs
+          path: components/axon_core/test/*.txt
+
+  firmware:
+    name: Firmware (ESP-IDF ${{ matrix.idf }}, esp32s3)
+    runs-on: ubuntu-latest
+    needs: core-tests
+    strategy:
+      fail-fast: false
+      matrix:
+        idf: [v5.3.2]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with ESP-IDF
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: ${{ matrix.idf }}
+          target: esp32s3
+          path: '.'
+      - name: Collect binaries
+        run: |
+          mkdir -p dist
+          cp build/bootloader/bootloader.bin dist/
+          cp build/partition_table/partition-table.bin dist/
+          cp build/ax100_guitar_midi.bin dist/
+          cp build/flash_args dist/ || true
+          cp build/flasher_args.json dist/ || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-esp32s3-${{ matrix.idf }}
+          path: dist/
